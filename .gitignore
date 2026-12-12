@@ -1,0 +1,63 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environment
+.venv/
+
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+
+# Testing and quality tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# Learning-only files
+/labs/
+
+# Dataset and uploaded documents
+/data/
+
+# Generated artifacts
+/artifacts/
+/logs/
+
+# Model checkpoints
+*.safetensors
+*.ckpt
+*.pt
+
+# Frontend
+node_modules/
+frontend/dist/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

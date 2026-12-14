@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "tiktoken>=0.14.0",
 ]
 
 [build-system]
@@ -43,6 +44,7 @@ files = ["src", "tests/unit"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 addopts = "-ra"
 markers = [
     "integration: tests requiring external services",

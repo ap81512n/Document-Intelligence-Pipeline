@@ -1,12 +1,17 @@
 """Shared OCR models, errors and provider interface."""
 
+from __future__ import annotations
+
 import re
 from collections.abc import Iterable
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from document_intelligence.extraction.models import ParsedDocument
+
+if TYPE_CHECKING:
+    from document_intelligence.processing.image_preprocessor import ImagePreprocessor
 
 
 def normalize_ocr_text(text: str) -> str:
@@ -53,7 +58,7 @@ class BoundingBox(BaseModel):
     y1: float = Field(ge=0.0)
 
     @model_validator(mode="after")
-    def validate_ordered_edges(self) -> "BoundingBox":
+    def validate_ordered_edges(self) -> BoundingBox:
         """Reject inverted bounding boxes."""
         if self.x1 < self.x0 or self.y1 < self.y0:
             raise ValueError("bounding-box right/bottom edges must not precede left/top")
@@ -98,7 +103,7 @@ class OCRResult(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_regions_within_image(self) -> "OCRResult":
+    def validate_regions_within_image(self) -> OCRResult:
         """Reject provider boxes outside the image coordinate space."""
         for region in self.regions:
             box = region.bounding_box
@@ -119,6 +124,7 @@ def recognize_pending_pages(
     document: ParsedDocument,
     page_images: Iterable[OCRPageImage],
     engine: OCREngine,
+    preprocessor: ImagePreprocessor | None = None,
 ) -> tuple[OCRResult, ...]:
     """Run OCR only for parsed pages explicitly marked as pending.
 
@@ -141,11 +147,17 @@ def recognize_pending_pages(
 
     results: list[OCRResult] = []
     for page_image in pending_images:
-        result = engine.recognize(page_image)
+        processed_image = preprocessor.preprocess(page_image) if preprocessor else None
+        ocr_input = (
+            processed_image.as_ocr_page_image() if processed_image is not None else page_image
+        )
+        result = engine.recognize(ocr_input)
         if result.page_number != page_image.page_number:
             raise OCREngineError(
                 f"OCR engine returned page {result.page_number} for input page "
                 f"{page_image.page_number}"
             )
+        if processed_image is not None:
+            result = processed_image.map_result_to_original(result)
         results.append(result)
     return tuple(results)

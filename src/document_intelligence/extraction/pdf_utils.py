@@ -75,14 +75,18 @@ def get_page_count(document: pymupdf.Document) -> int:
     return int(document.page_count)
 
 
-def get_page_text_statistics(page: pymupdf.Page) -> TextStatistics:
-    """Return selectable-text counts for a PDF page."""
-    text = page.get_text("text", sort=True)
+def get_text_statistics(text: str) -> TextStatistics:
+    """Return selectable-text counts from extracted page text."""
     return TextStatistics(
         character_count=len(text),
         non_whitespace_character_count=sum(not character.isspace() for character in text),
         word_count=len(text.split()),
     )
+
+
+def get_page_text_statistics(page: pymupdf.Page) -> TextStatistics:
+    """Return selectable-text counts for a PDF page."""
+    return get_text_statistics(page.get_text("text", sort=True))
 
 
 def get_page_image_statistics(page: pymupdf.Page) -> ImageStatistics:

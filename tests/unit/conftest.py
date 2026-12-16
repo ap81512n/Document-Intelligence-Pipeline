@@ -43,7 +43,7 @@ def digital_pdf(tmp_path: Path) -> Path:
         page = document.new_page(width=612, height=792)
         page.insert_text(
             (72, 72),
-            "This digitally generated contract contains selectable text.",
+            "This digitally generated contract contains selectable   text.",
             fontsize=12,
         )
         document.save(pdf_path)

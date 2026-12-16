@@ -23,6 +23,14 @@ class ProcessingRoute(StrEnum):
     HYBRID = "hybrid"
 
 
+class ExtractionMethod(StrEnum):
+    """Method that produced the text currently present in a parsed page."""
+
+    NATIVE_PDF = "native_pdf"
+    OCR = "ocr"
+    HYBRID = "hybrid"
+
+
 def route_for_classification(classification: DocumentClassification) -> ProcessingRoute:
     """Map a detected content class to a supported downstream processor."""
     if classification is DocumentClassification.DIGITAL:
@@ -112,4 +120,67 @@ class DocumentClassificationResult(BaseModel):
             raise ValueError("document classification does not match its page classifications")
         if self.route is not route_for_classification(self.classification):
             raise ValueError("route does not match document classification")
+        return self
+
+
+class ParsedPage(PageClassification):
+    """Normalized text and provenance for one parsed PDF page."""
+
+    extraction_method: ExtractionMethod
+    text: str
+    warnings: tuple[str, ...] = ()
+    requires_ocr: bool = False
+
+    @model_validator(mode="after")
+    def validate_ocr_requirement(self) -> "ParsedPage":
+        """Keep OCR backlog flags aligned with the page's content classification."""
+        expected = self.classification in {
+            DocumentClassification.SCANNED,
+            DocumentClassification.MIXED,
+        }
+        if self.requires_ocr is not expected:
+            raise ValueError("requires_ocr does not match page classification")
+        return self
+
+
+class ParsedDocument(BaseModel):
+    """Standardized native-text parse output consumed by downstream processors."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    source_path: Path
+    extraction_method: ExtractionMethod
+    classification: DocumentClassification
+    route: ProcessingRoute
+    page_count: int = Field(ge=1)
+    pages: tuple[ParsedPage, ...]
+    warnings: tuple[str, ...] = ()
+    pending_ocr_pages: tuple[int, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_parsed_document(self) -> "ParsedDocument":
+        """Ensure page provenance and the OCR queue match the parsed pages."""
+        if self.page_count != len(self.pages):
+            raise ValueError("page_count must match the number of parsed pages")
+        if tuple(page.page_number for page in self.pages) != tuple(
+            range(1, self.page_count + 1)
+        ):
+            raise ValueError("parsed pages must be ordered and cover every page")
+
+        page_classes = {page.classification for page in self.pages}
+        expected_classification = (
+            next(iter(page_classes))
+            if len(page_classes) == 1
+            else DocumentClassification.MIXED
+        )
+        if self.classification is not expected_classification:
+            raise ValueError("document classification does not match parsed pages")
+        if self.route is not route_for_classification(self.classification):
+            raise ValueError("route does not match document classification")
+
+        expected_pending_pages = tuple(
+            page.page_number for page in self.pages if page.requires_ocr
+        )
+        if self.pending_ocr_pages != expected_pending_pages:
+            raise ValueError("pending_ocr_pages must match pages that require OCR")
         return self

@@ -45,7 +45,7 @@ class DocumentClassifier:
             raise ValueError("Document classification requires a filesystem path")
 
         page_classifications = tuple(
-            self._classify_page(page.page_number, page.text_statistics, page.image_statistics)
+            self.classify_page(page.page_number, page.text_statistics, page.image_statistics)
             for page in inspection.pages
         )
         page_classes = {page.classification for page in page_classifications}
@@ -67,7 +67,7 @@ class DocumentClassifier:
         """Alias for :meth:`classify_document`."""
         return self.classify_document(source)
 
-    def _classify_page(
+    def classify_page(
         self,
         page_number: int,
         text_statistics: TextStatistics,

@@ -58,6 +58,7 @@ class PDFParser:
                 parsed_pages.append(
                     ParsedPage(
                         page_number=page_number,
+                        source_path=source_path,
                         classification=classification.classification,
                         route=classification.route,
                         text_statistics=text_statistics,

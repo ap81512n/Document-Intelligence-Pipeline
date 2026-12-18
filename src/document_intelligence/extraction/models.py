@@ -29,6 +29,7 @@ class ExtractionMethod(StrEnum):
     NATIVE_PDF = "native_pdf"
     OCR = "ocr"
     HYBRID = "hybrid"
+    VISION = "vision"
 
 
 def route_for_classification(classification: DocumentClassification) -> ProcessingRoute:
@@ -130,16 +131,25 @@ class ParsedPage(PageClassification):
     text: str
     warnings: tuple[str, ...] = ()
     requires_ocr: bool = False
+    source_path: Path | None = None
+    transcription_verified: bool = True
+    structured_data: dict[str, object] | None = None
+    provider: str | None = None
+    model: str | None = None
 
     @model_validator(mode="after")
     def validate_ocr_requirement(self) -> "ParsedPage":
-        """Keep OCR backlog flags aligned with the page's content classification."""
-        expected = self.classification in {
-            DocumentClassification.SCANNED,
-            DocumentClassification.MIXED,
-        }
+        """Keep pending OCR flags aligned with native-page classification."""
+        expected = (
+            self.extraction_method is ExtractionMethod.NATIVE_PDF
+            and self.classification
+            in {
+                DocumentClassification.SCANNED,
+                DocumentClassification.MIXED,
+            }
+        )
         if self.requires_ocr is not expected:
-            raise ValueError("requires_ocr does not match page classification")
+            raise ValueError("requires_ocr does not match extraction method and classification")
         return self
 
 
